@@ -684,6 +684,6 @@ Validation:
 
 ```bash
 git diff --check
-PYTHONDONTWRITEBYTECODE=1 uv run python -m unittest discover -s tests -p 'test_*.py' -q
-PYTHONDONTWRITEBYTECODE=1 uv run python -m compileall -q hermes_lab
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q
+PYTHONDONTWRITEBYTECODE=1 python3 -m compileall -q private_editor
 ```

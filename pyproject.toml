@@ -1,0 +1,8 @@
+[project]
+name = "private-editor"
+version = "0.1.0"
+description = "Standalone prototype for Hermes Private Editor v0 contract checks."
+requires-python = ">=3.10"
+
+[tool.setuptools]
+packages = ["private_editor"]

@@ -10,8 +10,9 @@ only.
 
 - `PRIVATE_EDITOR_V0.md`: implementation contract for a private owner-facing
   editor over sanitized Snitcher signal cards.
-- The contract defines structured triage, evidence handling, anti-slop checks,
-  fixtures, and a bounded worker packet.
+- `private_editor/`: stdlib-only prototype for contract enums, source
+  normalization, evidence/action rules, deterministic gate checks, and fixtures.
+- `tests/`: unit tests for the v0 contract behavior.
 
 ## What This Is Not
 
@@ -35,5 +36,23 @@ Reviewers should focus on:
 
 ## Current Status
 
-This repo currently contains the spec/contract only. Runtime implementation and
-unit tests are the next packet.
+This repo contains a standalone prototype for review. It does not call an LLM,
+Telegram, Snitcher, prod, or Hermes Lab internals.
+
+Implemented:
+
+- source_class/source_delivery split and repost degradation;
+- evidence/convergence ordering;
+- weak evidence -> verify-grade action only;
+- bring admission with `action_changes_decision`;
+- deterministic runtime lints L1a-L6 plus action-class and evidence-honesty
+  checks;
+- eval-only L7 upstream leakage check;
+- fixtures F1/F2/F3.
+
+Run checks:
+
+```bash
+python3 -m unittest discover -s tests -p 'test_*.py' -q
+python3 -m compileall -q private_editor
+```
