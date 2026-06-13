@@ -11,6 +11,7 @@ from .core import (
     EditorialJudgment,
     EvidenceStrength,
     GateStatus,
+    SourceClass,
     action_allowed_for_evidence,
     admit_bring,
 )
@@ -50,17 +51,22 @@ VENDOR_SUPERLATIVES = (
     "high-performance",
     "secure/fast",
     "мощней",
-    "революцион",
-    "прорыв",
+)
+
+ATTRIBUTION_RE = re.compile(
+    r"\b(claims?|calls?|reports?|reported|describes?|positions?|positioned)\b"
+    r"|заявля\w*|сообща\w*|называ\w*|позициониру\w*|описыва\w*",
+    re.IGNORECASE,
 )
 
 
 def run_runtime_gate(judgment: EditorialJudgment, brief_text: str) -> GateResult:
     findings: list[GateFinding] = []
     findings.extend(_lint_style_stoplist(brief_text))
-    findings.extend(_lint_vendor_superlatives(brief_text))
+    findings.extend(_lint_vendor_superlatives(judgment, brief_text))
     findings.extend(_lint_form(brief_text))
     findings.extend(_lint_trace(judgment, brief_text))
+    findings.extend(_lint_integrity(judgment))
     findings.extend(_lint_load_bearing(judgment))
     findings.extend(_lint_drop_reasons(judgment))
     findings.extend(_lint_denominator(judgment, brief_text))
@@ -84,7 +90,7 @@ def _result(findings: list[GateFinding]) -> GateResult:
         return GateResult(GateStatus.FAIL, tuple(findings))
     if findings:
         return GateResult(GateStatus.PASS_WITH_WARNINGS, tuple(findings))
-    return GateResult(GateStatus.PASS, ())
+    return GateResult(GateStatus.DETERMINISTIC_PASS, ())
 
 
 def _warning(code: str, message: str) -> GateFinding:
@@ -109,16 +115,34 @@ def _is_quoted(text: str, start: int, end: int) -> bool:
     return any(char in before for char in left_quotes) and any(char in after for char in right_quotes)
 
 
-def _lint_vendor_superlatives(text: str) -> list[GateFinding]:
+def _lint_vendor_superlatives(judgment: EditorialJudgment, text: str) -> list[GateFinding]:
+    if not _has_marketing_provenance(judgment):
+        return []
     findings: list[GateFinding] = []
     lower = text.lower()
     for phrase in VENDOR_SUPERLATIVES:
         for match in re.finditer(re.escape(phrase.lower()), lower):
-            if not _is_quoted(text, match.start(), match.end()):
+            if not (
+                _is_quoted(text, match.start(), match.end())
+                or _has_local_attribution(text, match.start(), match.end())
+            ):
                 findings.append(
                     _fail("L1b", f"vendor superlative appears as unattributed fact: {phrase}")
                 )
     return findings
+
+
+def _has_marketing_provenance(judgment: EditorialJudgment) -> bool:
+    for cluster in judgment.clusters:
+        for rung in cluster.evidence_ladder:
+            if rung.marketing_language_flag or rung.source_class is SourceClass.VENDOR:
+                return True
+    return False
+
+
+def _has_local_attribution(text: str, start: int, end: int) -> bool:
+    window = text[max(0, start - 90) : min(len(text), end + 35)]
+    return ATTRIBUTION_RE.search(window) is not None
 
 
 def _lint_form(text: str) -> list[GateFinding]:
@@ -158,6 +182,44 @@ def _lint_load_bearing(judgment: EditorialJudgment) -> list[GateFinding]:
     return findings
 
 
+def _lint_integrity(judgment: EditorialJudgment) -> list[GateFinding]:
+    findings: list[GateFinding] = []
+    cluster_ids = {cluster.cluster_id for cluster in judgment.clusters}
+    for item in judgment.bring:
+        if item.cluster_id not in cluster_ids:
+            findings.append(_fail("integrity", f"bring references unknown cluster_id: {item.cluster_id}"))
+
+    expected_coverage_warning = judgment.packet_echo.surface_count <= 2
+    if judgment.packet_echo.coverage_warning != expected_coverage_warning:
+        findings.append(
+            _fail(
+                "integrity",
+                "coverage_warning does not match surface_count<=2",
+            )
+        )
+
+    expected_bring_within_max = len(judgment.bring) <= 3
+    if judgment.guards.bring_within_max != expected_bring_within_max:
+        findings.append(_fail("integrity", "bring_within_max guard disagrees with bring count"))
+
+    expected_thin_intake = len(judgment.bring) == 3 and judgment.packet_echo.surface_count <= 2
+    if judgment.guards.thin_intake_warning != expected_thin_intake:
+        findings.append(_fail("integrity", "thin_intake_warning guard disagrees with recomputed value"))
+
+    expected_load_bearing = all(cluster.all_member_cards_load_bearing for cluster in judgment.clusters)
+    if judgment.guards.all_bring_cards_load_bearing != expected_load_bearing:
+        findings.append(
+            _fail("integrity", "all_bring_cards_load_bearing guard disagrees with evidence ladder")
+        )
+
+    if judgment.guards.no_thesis_mode and (judgment.clusters or judgment.bring):
+        findings.append(_fail("no_thesis", "no_thesis_mode requires empty clusters and empty bring"))
+    if not judgment.guards.no_thesis_mode and not judgment.clusters and not judgment.bring:
+        findings.append(_fail("no_thesis", "empty clusters and bring require no_thesis_mode=true"))
+
+    return findings
+
+
 def _lint_drop_reasons(judgment: EditorialJudgment) -> list[GateFinding]:
     return [
         _fail("L5", f"{item.card_id} drop is missing reason")
@@ -167,20 +229,18 @@ def _lint_drop_reasons(judgment: EditorialJudgment) -> list[GateFinding]:
 
 
 def _lint_denominator(judgment: EditorialJudgment, text: str) -> list[GateFinding]:
-    missing = [
-        value
-        for value in (str(judgment.packet_echo.card_count), str(judgment.packet_echo.surface_count))
-        if value not in text
-    ]
-    if missing:
-        return [_fail("L6", "brief does not show card_count and surface_count")]
+    if denominator_token(judgment) not in text:
+        return [_fail("L6", "brief does not include canonical denominator token")]
     return []
 
 
 def _lint_action_classes(judgment: EditorialJudgment) -> list[GateFinding]:
     findings: list[GateFinding] = []
     for item in judgment.bring:
-        cluster = judgment.cluster_by_id(item.cluster_id)
+        try:
+            cluster = judgment.cluster_by_id(item.cluster_id)
+        except ValueError:
+            continue
         if not action_allowed_for_evidence(cluster.evidence_axis_B, item.action_class):
             findings.append(
                 _fail(
@@ -232,3 +292,10 @@ def _lint_upstream_leakage(
 
 def _normalize(value: str) -> str:
     return re.sub(r"\s+", " ", value.casefold()).strip()
+
+
+def denominator_token(judgment: EditorialJudgment) -> str:
+    return (
+        f"[denominator: cards={judgment.packet_echo.card_count} "
+        f"surfaces={judgment.packet_echo.surface_count}]"
+    )

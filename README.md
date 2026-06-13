@@ -48,7 +48,17 @@ Implemented:
 - deterministic runtime lints L1a-L6 plus action-class and evidence-honesty
   checks;
 - eval-only L7 upstream leakage check;
+- structural integrity checks for unknown clusters, guard consistency, and
+  no-thesis invariants;
+- `DETERMINISTIC_PASS`, which means contract checks passed, not that the brief
+  has strong editorial judgment;
 - fixtures F1/F2/F3.
+
+Known gap:
+
+- The prototype does not implement the future judge layer for J1/J2/J3/J5.
+  A green deterministic gate means "well-formed and honestly hedged enough for
+  this prototype", not "the brief is editorially good" or "not slop".
 
 Run checks:
 

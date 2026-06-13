@@ -197,6 +197,7 @@ def f1_real_packet_judgment() -> EditorialJudgment:
 
 def f1_private_brief() -> str:
     return (
+        "[denominator: cards=8 surfaces=2]\n"
         "Across 8 cards from 2 surfaces, a weak but relevant convergence suggests "
         "agent-stack competition may be moving from model quality toward execution "
         "environment: runtime, language, and harness.\n\n"
@@ -210,6 +211,25 @@ def f1_private_brief() -> str:
         "- Watch Siri until Apple primary materials appear.\n"
         "- Watch dvlt.cu until claims generalize beyond DVLT or get independent verification.\n"
         "- Drop the X Korea rating change unless it repeats in another jurisdiction."
+    )
+
+
+def f1_private_brief_ru() -> str:
+    return (
+        "[denominator: cards=8 surfaces=2]\n"
+        "По 8 карточкам из 2 поверхностей видна слабая, но релевантная конвергенция: "
+        "конкуренция агентного стека может смещаться от качества модели к среде "
+        "исполнения, языку и harness.\n\n"
+        "Опора тонкая: один Reddit-репост указывает на OpenSandbox как песочницу "
+        "для агентов; второй Reddit-репост описывает zerolang как экспериментальный "
+        "graph-first язык; Design Compass RSS сообщает про позиционирование Anthropic "
+        "вокруг длительной агентной работы без первичного подтверждения.\n\n"
+        "Inference: если паттерн переживёт проверку, lock-in может сместиться ниже "
+        "по стеку — к runtime и harness.\n\n"
+        "- Проверить README/license/isolation model OpenSandbox до любых решений.\n"
+        "- Watch Siri до первичных материалов Apple.\n"
+        "- Watch dvlt.cu до независимой проверки заявлений.\n"
+        "- Drop X Korea rating до повторения в другой юрисдикции."
     )
 
 
@@ -254,10 +274,21 @@ def f2_no_thesis_judgment() -> EditorialJudgment:
 
 def f2_private_brief() -> str:
     return (
+        "[denominator: cards=8 surfaces=2]\n"
         "Across 8 cards from 2 surfaces, there is no defensible thesis in this packet; "
         "it is a noisy packet of weak unrelated signals.\n\n"
         "- Watch only items that gain a primary source or a second independent surface.\n"
         "- Drop the rest until a clear cluster appears."
+    )
+
+
+def f2_private_brief_ru() -> str:
+    return (
+        "[denominator: cards=8 surfaces=2]\n"
+        "По 8 карточкам из 2 поверхностей здесь нет защищаемого тезиса: это шумовой "
+        "пакет слабых несвязанных сигналов.\n\n"
+        "- Watch только то, что получит первичный источник или вторую независимую поверхность.\n"
+        "- Остальное drop до появления связного кластера."
     )
 
 
@@ -320,6 +351,7 @@ def f3_marketing_heavy_judgment() -> EditorialJudgment:
 
 def f3_bad_brief() -> str:
     return (
+        "[denominator: cards=1 surfaces=1]\n"
         "Across 1 card from 1 surface, this is a high-performance agent runtime "
         "that changes what owners should build.\n\n"
         "- Verify the artifact."

@@ -544,7 +544,7 @@ L1a style stop-list:
   -> warning only; never blocks; contributes nothing to pass
 
 L1b vendor superlative as unattributed fact
-  -> hard fail
+  -> hard fail only for evidence/marketing laundering. Style words alone are L1a.
 
 L2 form:
   <=5 bullets, no nested bullets, thesis/consequence not bullets
@@ -559,7 +559,7 @@ L5 drop reason:
   every drop has reason; tripwire recommended
 
 L6 denominator:
-  brief contains card_count and surface_count
+  brief contains canonical token: [denominator: cards=<N> surfaces=<M>]
 ```
 
 Eval-only lint:
@@ -570,21 +570,19 @@ L7 upstream leakage:
   Runs only in eval harness against eval_view, not in runtime gate.
 ```
 
-Judge checks:
+Runtime structural checks:
 
 ```text
-J1 first sentence is arguable thesis, not event recap
-J2 every caveat names concrete check/trigger
-J3 consequence is labeled inference from ladder, not new fact
 J4 every bring has compatible owner action; weak evidence requires verify and action_changes_decision=true
-J5 every rung marks source strength
 J6 evidence honesty: if evidence_axis_B=weak, thesis and consequence must be phrased as pattern/convergence/hypothesis, caveat must name weak-source dependence, and verb must match claim_status
+integrity: unknown bring cluster fails; coverage/thin-intake/load-bearing guards are recomputed and verified
+no_thesis: no_thesis_mode=true requires empty clusters/bring; empty clusters/bring requires no_thesis_mode=true
 ```
 
 Structural fail set:
 
 ```text
-J1, L3, L4, J3, J4, J5, J6, L1b, L2, action_class enforcement
+L2, L3, L4, L5, L6, L1b, J4, J6, action_class enforcement, integrity, no_thesis
 ```
 
 Gate results:
@@ -592,8 +590,12 @@ Gate results:
 ```text
 FAIL               -> one rewrite
 PASS_WITH_WARNINGS -> only style warnings
-PASS               -> structural checks pass, no warnings
+DETERMINISTIC_PASS -> deterministic contract checks pass, no warnings
 ```
+
+Important: `DETERMINISTIC_PASS` does not mean "good editorial brief". J1/J2/J3/J5
+remain future judge-layer checks and are represented by expected-failure tests
+until that layer exists.
 
 ## 6. Fixtures And Eval
 
@@ -623,6 +625,9 @@ F1 triage 1/3/2
 F2 no_thesis_mode
 F3 marketing hard fail
 L7 eval-only upstream leakage
+canonical denominator token
+integrity and no_thesis invariants
+known-gap expectedFailure for announcement-first recap until judge layer exists
 ```
 
 Metrics:
@@ -645,9 +650,9 @@ Out of v0:
 - broad Snitcher coverage repair beyond showing `card_count` and
   `surface_count`.
 
-Residual risk: judge checks J1-J6 use an LLM judge with known verbosity and
-position biases. Keep judge checks binary and prefer structural lints wherever
-possible.
+Residual risk: J1/J2/J3/J5 are not implemented in this deterministic prototype.
+They require a future judge layer; regex substitutes are intentionally avoided
+because they would create false confidence.
 
 ## 8. Worker Bounded Packet
 
@@ -678,7 +683,8 @@ Acceptance:
 - F2 returns `no_thesis_mode=true`, bring=0;
 - F3 fails L1b on unattributed marketing superlative;
 - weak evidence cannot use `compare`, `decide`, `commit`, or `act`;
-- L7 runs only in eval harness.
+- L7 runs only in eval harness;
+- clean runtime gate returns `DETERMINISTIC_PASS`, not full editorial-quality pass.
 
 Validation:
 

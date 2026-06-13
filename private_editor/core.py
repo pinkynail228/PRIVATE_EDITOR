@@ -77,6 +77,7 @@ class ActionClass(_StringEnum):
 
 
 class GateStatus(_StringEnum):
+    DETERMINISTIC_PASS = "DETERMINISTIC_PASS"
     PASS = "PASS"
     PASS_WITH_WARNINGS = "PASS_WITH_WARNINGS"
     FAIL = "FAIL"
